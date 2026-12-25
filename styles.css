@@ -53,6 +53,7 @@ button, input { font-family: inherit; }
 .mono { font-family: var(--font-mono); }
 .tabular-nums { font-variant-numeric: tabular-nums; }
 .shrink-0 { flex-shrink: 0; }
+.nowrap { white-space: nowrap; }
 .col-span-2 { grid-column: span 2; }
 
 .app-shell {
@@ -382,13 +383,41 @@ button, input { font-family: inherit; }
 .scanner-hint p { margin: 0; font-size: 12px; line-height: 1.5; }
 
 .viewfinder.scanning .scanner-hint {
-  position: absolute;
-  bottom: 22px;
-  padding: 6px 12px;
-  flex-direction: row;
-  gap: 6px;
+  display: none;
 }
-.viewfinder.scanning .scanner-hint svg { width: 16px; height: 16px; }
+.scanner-status-line {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--on-primary-container);
+  background: rgba(0, 52, 77, 0.55);
+  border: 1px solid rgba(14, 165, 233, 0.28);
+  border-radius: var(--r-md);
+  padding: 7px 12px;
+}
+.cam-pill-btn {
+  position: absolute;
+  top: 22px;
+  right: 22px;
+  z-index: 4;
+  min-width: 44px;
+  height: 38px;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  border: 1px solid var(--outline);
+  background: rgba(7, 13, 26, 0.8);
+  color: var(--on-surface);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cam-pill-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-primary);
+}
 
 .cam-actions {
   display: grid;

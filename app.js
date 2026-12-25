@@ -7,6 +7,10 @@
   let detector = null;
   let html5Qr = null;
   let torchOn = false;
+  let zoomLevel = 1;
+  let maxZoom = 1;
+  let roiCanvas = null;
+  let roiCtx = null;
   let searchTimer = null;
   let searchSeq = 0;
   let currentItem = null;
@@ -336,16 +340,26 @@
     lookup(val);
   }
 
+  function setScanStatus(msg, show = true) {
+    const el = $("scanner-status");
+    el.textContent = msg;
+    el.classList.toggle("hidden", !show || !msg);
+  }
+
   async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      $("scanner-status").textContent = "مرورگر اجازه دوربین نمی‌دهد (HTTPS لازم است) — از دکمه «اسکن از عکس» استفاده کنید.";
+      setScanStatus("مرورگر اجازه دوربین نمی‌دهد (HTTPS لازم است) — از «اسکن از عکس» استفاده کنید.", true);
       return;
     }
     await stopCamera();
     torchOn = false;
+    zoomLevel = 1;
+    maxZoom = 1;
     $("torch-btn").classList.remove("active");
+    $("zoom-btn").classList.remove("active");
+    $("zoom-btn").textContent = "1×";
 
-    // 1. Prefer native BarcodeDetector on Chrome/Android with FULL HD + continuous autofocus + ALL retail formats
+    // 1. Prefer native BarcodeDetector on Chrome/Android/Samsung Internet with FULL HD + continuous autofocus + dual-pass center ROI crop
     if ("BarcodeDetector" in window) {
       try {
         const supported = typeof BarcodeDetector.getSupportedFormats === "function"
@@ -377,28 +391,59 @@
           if (caps.torch) {
             $("torch-btn").classList.remove("hidden");
           }
+          if (caps.zoom && caps.zoom.max > 1.2) {
+            maxZoom = Math.min(caps.zoom.max, 3);
+            $("zoom-btn").classList.remove("hidden");
+            // Auto gentle 1.4x zoom on phones makes small barcodes fill frame without losing focus!
+            if (maxZoom >= 1.5) {
+              try {
+                await track.applyConstraints({ advanced: [{ zoom: 1.5 }] });
+                zoomLevel = 1.5;
+                $("zoom-btn").textContent = "1.5×";
+                $("zoom-btn").classList.add("active");
+              } catch {}
+            }
+          }
+        }
+
+        if (!roiCanvas) {
+          roiCanvas = document.createElement("canvas");
+          roiCtx = roiCanvas.getContext("2d", { willReadFrequently: true });
         }
 
         $("viewfinder").classList.add("scanning");
         $("start-cam-btn").classList.add("hidden");
         $("stop-cam-btn").classList.remove("hidden");
-        $("scanner-status").textContent = "در حال اسکن (HD)... بارکد را نزدیک و ثابت بگیرید";
+        setScanStatus("بارکد را کمی با فاصله و صاف داخل کادر بگیرید (اگر کوچک است دکمه زوم یا «اسکن از عکس» را بزنید)", true);
 
         let busy = false;
+        let tick = 0;
         scanTimer = setInterval(async () => {
           if (busy || !detector || video.readyState < 2) return;
           busy = true;
+          tick++;
           try {
-            const codes = await detector.detect(video);
-            if (codes.length && codes[0].rawValue) {
+            // Pass A: full HD frame
+            let codes = await detector.detect(video);
+            // Pass B (every alternate tick): zoomed center crop (makes tiny glossy bag barcodes readable!)
+            if ((!codes || !codes.length) && tick % 2 === 0 && video.videoWidth >= 640) {
+              const cw = Math.round(video.videoWidth * 0.62);
+              const ch = Math.round(video.videoHeight * 0.45);
+              const sx = Math.round((video.videoWidth - cw) / 2);
+              const sy = Math.round((video.videoHeight - ch) / 2);
+              roiCanvas.width = Math.min(1280, cw * 2);
+              roiCanvas.height = Math.round(roiCanvas.width * ch / cw);
+              roiCtx.drawImage(video, sx, sy, cw, ch, 0, 0, roiCanvas.width, roiCanvas.height);
+              codes = await detector.detect(roiCanvas);
+            }
+            if (codes && codes.length && codes[0].rawValue) {
               await onBarcodeDecoded(codes[0].rawValue);
             }
           } catch {}
           busy = false;
-        }, 160);
+        }, 150);
         return;
       } catch {
-        // Fall through to universal Html5Qrcode decoder
         await stopCamera();
       }
     }
@@ -410,7 +455,7 @@
         $("viewfinder").classList.add("scanning");
         $("start-cam-btn").classList.add("hidden");
         $("stop-cam-btn").classList.remove("hidden");
-        $("scanner-status").textContent = "در حال اسکن (سازگار با آیفون/اندروید)...";
+        setScanStatus("در حال اسکن (سازگار با آیفون و اندروید) — بارکد را صاف داخل کادر بگیرید", true);
 
         html5Qr = new window.Html5Qrcode("qr-reader-fallback");
         const formatsToSupport = window.Html5QrcodeSupportedFormats ? [
@@ -429,19 +474,19 @@
 
         await html5Qr.start(
           { facingMode: "environment" },
-          { fps: 12, qrbox: { width: 260, height: 150 }, formatsToSupport },
+          { fps: 14, qrbox: { width: 270, height: 160 }, formatsToSupport },
           async (decodedText) => { await onBarcodeDecoded(decodedText); },
           () => {}
         );
         return;
       } catch (e) {
         await stopCamera();
-        $("scanner-status").textContent = `خطای دوربین: ${e.message || e} — از «اسکن از عکس» استفاده کنید.`;
+        setScanStatus(`خطای دوربین: ${e.message || e} — از دکمه «اسکن از عکس» استفاده کنید.`, true);
         return;
       }
     }
 
-    $("scanner-status").textContent = "کتابخانه اسکن بارگذاری نشد؛ اینترنت را بررسی کرده یا از «اسکن از عکس» استفاده کنید.";
+    setScanStatus("کتابخانه اسکن بارگذاری نشد؛ از «اسکن از عکس» یا جستجوی دستی استفاده کنید.", true);
   }
 
   async function stopCamera() {
@@ -456,11 +501,28 @@
     $("qr-reader-fallback").classList.add("hidden");
     $("torch-btn").classList.add("hidden");
     $("torch-btn").classList.remove("active");
+    $("zoom-btn").classList.add("hidden");
+    $("zoom-btn").classList.remove("active");
+    $("zoom-btn").textContent = "1×";
     torchOn = false;
+    zoomLevel = 1;
     $("viewfinder").classList.remove("scanning");
     $("start-cam-btn").classList.remove("hidden");
     $("stop-cam-btn").classList.add("hidden");
-    $("scanner-status").textContent = "دوربین را روی بارکد یا QR کالا بگیرید";
+    setScanStatus("", false);
+  }
+
+  async function toggleZoom() {
+    if (!stream || maxZoom <= 1.2) return;
+    const track = stream.getVideoTracks()[0];
+    if (!track) return;
+    const next = zoomLevel < 1.4 ? 1.5 : (zoomLevel < 2.1 && maxZoom >= 2.2 ? 2.2 : 1);
+    try {
+      await track.applyConstraints({ advanced: [{ zoom: next }] });
+      zoomLevel = next;
+      $("zoom-btn").textContent = `${next}×`;
+      $("zoom-btn").classList.toggle("active", next > 1);
+    } catch {}
   }
 
   async function toggleTorch() {
@@ -478,7 +540,7 @@
 
   async function scanFromPhotoFile(file) {
     if (!file) return;
-    $("scanner-status").textContent = "در حال خواندن بارکد از تصویر...";
+    setScanStatus("در حال خواندن بارکد از تصویر...", true);
     try {
       // Try native BarcodeDetector first on full-res photo
       if ("BarcodeDetector" in window) {
@@ -500,9 +562,9 @@
           return;
         }
       }
-      $("scanner-status").textContent = "بارکدی در عکس پیدا نشد؛ نزدیک‌تر، مستقیم و با نور بیشتر عکس بگیرید.";
+      setScanStatus("بارکدی در عکس پیدا نشد؛ نزدیک‌تر، مستقیم و با نور بیشتر عکس بگیرید.", true);
     } catch {
-      $("scanner-status").textContent = "بارکدی در عکس پیدا نشد؛ نزدیک‌تر، مستقیم و با نور بیشتر عکس بگیرید.";
+      setScanStatus("بارکدی در عکس پیدا نشد؛ نزدیک‌تر، مستقیم و با نور بیشتر عکس بگیرید.", true);
     }
   }
 
@@ -510,6 +572,7 @@
   $("start-cam-btn").addEventListener("click", startCamera);
   $("stop-cam-btn").addEventListener("click", stopCamera);
   $("torch-btn").addEventListener("click", toggleTorch);
+  $("zoom-btn").addEventListener("click", toggleZoom);
   $("photo-file-input").addEventListener("change", (e) => {
     const f = e.target.files && e.target.files[0];
     e.target.value = "";
