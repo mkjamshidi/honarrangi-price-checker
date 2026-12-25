@@ -5,6 +5,8 @@
   let stream = null;
   let scanTimer = null;
   let detector = null;
+  let html5Qr = null;
+  let torchOn = false;
   let searchTimer = null;
   let searchSeq = 0;
   let currentItem = null;
@@ -316,55 +318,198 @@
     }
   }
 
+  function faToLatin(str) {
+    const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩";
+    return String(str || "").replace(/[۰-۹]/g, (d) => fa.indexOf(d)).replace(/[٠-٩]/g, (d) => ar.indexOf(d));
+  }
+
+  async function onBarcodeDecoded(rawVal) {
+    const val = faToLatin(String(rawVal || "").trim());
+    if (!val) return;
+    beep();
+    await stopCamera();
+    lookup(val);
+  }
+
   async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      $("scanner-status").textContent = "مرورگر شما اجازه دوربین نمی‌دهد (HTTPS لازم است)";
+      $("scanner-status").textContent = "مرورگر اجازه دوربین نمی‌دهد (HTTPS لازم است) — از دکمه «اسکن از عکس» استفاده کنید.";
       return;
     }
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
-      const video = $("video");
-      video.srcObject = stream;
-      await video.play();
-      $("viewfinder").classList.add("scanning");
-      $("start-cam-btn").classList.add("hidden");
-      $("stop-cam-btn").classList.remove("hidden");
+    await stopCamera();
+    torchOn = false;
+    $("torch-btn").classList.remove("active");
 
-      if ("BarcodeDetector" in window) {
-        detector = new BarcodeDetector({ formats: ["qr_code", "ean_13", "ean_8", "code_128", "code_39", "upc_a"] });
-        $("scanner-status").textContent = "در حال اسکن... روی بارکد یا QR بگیرید";
+    // 1. Prefer native BarcodeDetector on Chrome/Android with FULL HD + continuous autofocus + ALL retail formats
+    if ("BarcodeDetector" in window) {
+      try {
+        const supported = typeof BarcodeDetector.getSupportedFormats === "function"
+          ? await BarcodeDetector.getSupportedFormats()
+          : ["qr_code", "ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e", "itf", "codabar"];
+        const wanted = ["qr_code", "ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "code_93", "itf", "codabar", "data_matrix"];
+        const formats = wanted.filter((f) => supported.includes(f));
+        detector = new BarcodeDetector({ formats: formats.length ? formats : undefined });
+
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            focusMode: { ideal: "continuous" }
+          },
+          audio: false
+        });
+
+        const video = $("video");
+        video.srcObject = stream;
+        await video.play();
+        const track = stream.getVideoTracks()[0];
+        if (track && typeof track.getCapabilities === "function") {
+          const caps = track.getCapabilities();
+          if (caps.focusMode && caps.focusMode.includes("continuous")) {
+            try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch {}
+          }
+          if (caps.torch) {
+            $("torch-btn").classList.remove("hidden");
+          }
+        }
+
+        $("viewfinder").classList.add("scanning");
+        $("start-cam-btn").classList.add("hidden");
+        $("stop-cam-btn").classList.remove("hidden");
+        $("scanner-status").textContent = "در حال اسکن (HD)... بارکد را نزدیک و ثابت بگیرید";
+
+        let busy = false;
         scanTimer = setInterval(async () => {
+          if (busy || !detector || video.readyState < 2) return;
+          busy = true;
           try {
             const codes = await detector.detect(video);
             if (codes.length && codes[0].rawValue) {
-              const val = codes[0].rawValue;
-              beep();
-              stopCamera();
-              lookup(val);
+              await onBarcodeDecoded(codes[0].rawValue);
             }
           } catch {}
-        }, 250);
-      } else {
-        $("scanner-status").textContent = "این مرورگر BarcodeDetector بومی ندارد؛ از Chrome اندروید یا بارکدخوان استفاده کنید.";
+          busy = false;
+        }, 160);
+        return;
+      } catch {
+        // Fall through to universal Html5Qrcode decoder
+        await stopCamera();
       }
-    } catch (e) {
-      $("scanner-status").textContent = `خطای دوربین: ${e.message}`;
     }
+
+    // 2. Universal fallback for iOS Safari / Firefox / older Android (Html5Qrcode / ZXing)
+    if (typeof window.Html5Qrcode === "function") {
+      try {
+        $("qr-reader-fallback").classList.remove("hidden");
+        $("viewfinder").classList.add("scanning");
+        $("start-cam-btn").classList.add("hidden");
+        $("stop-cam-btn").classList.remove("hidden");
+        $("scanner-status").textContent = "در حال اسکن (سازگار با آیفون/اندروید)...";
+
+        html5Qr = new window.Html5Qrcode("qr-reader-fallback");
+        const formatsToSupport = window.Html5QrcodeSupportedFormats ? [
+          window.Html5QrcodeSupportedFormats.EAN_13,
+          window.Html5QrcodeSupportedFormats.EAN_8,
+          window.Html5QrcodeSupportedFormats.UPC_A,
+          window.Html5QrcodeSupportedFormats.UPC_E,
+          window.Html5QrcodeSupportedFormats.CODE_128,
+          window.Html5QrcodeSupportedFormats.CODE_39,
+          window.Html5QrcodeSupportedFormats.CODE_93,
+          window.Html5QrcodeSupportedFormats.ITF,
+          window.Html5QrcodeSupportedFormats.CODABAR,
+          window.Html5QrcodeSupportedFormats.QR_CODE,
+          window.Html5QrcodeSupportedFormats.DATA_MATRIX
+        ].filter((x) => x !== undefined) : undefined;
+
+        await html5Qr.start(
+          { facingMode: "environment" },
+          { fps: 12, qrbox: { width: 260, height: 150 }, formatsToSupport },
+          async (decodedText) => { await onBarcodeDecoded(decodedText); },
+          () => {}
+        );
+        return;
+      } catch (e) {
+        await stopCamera();
+        $("scanner-status").textContent = `خطای دوربین: ${e.message || e} — از «اسکن از عکس» استفاده کنید.`;
+        return;
+      }
+    }
+
+    $("scanner-status").textContent = "کتابخانه اسکن بارگذاری نشد؛ اینترنت را بررسی کرده یا از «اسکن از عکس» استفاده کنید.";
   }
 
-  function stopCamera() {
+  async function stopCamera() {
     if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+    if (html5Qr) {
+      try { await html5Qr.stop(); } catch {}
+      try { html5Qr.clear(); } catch {}
+      html5Qr = null;
+    }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     $("video").srcObject = null;
+    $("qr-reader-fallback").classList.add("hidden");
+    $("torch-btn").classList.add("hidden");
+    $("torch-btn").classList.remove("active");
+    torchOn = false;
     $("viewfinder").classList.remove("scanning");
     $("start-cam-btn").classList.remove("hidden");
     $("stop-cam-btn").classList.add("hidden");
     $("scanner-status").textContent = "دوربین را روی بارکد یا QR کالا بگیرید";
   }
 
+  async function toggleTorch() {
+    if (!stream) return;
+    const track = stream.getVideoTracks()[0];
+    if (!track) return;
+    torchOn = !torchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: torchOn }] });
+      $("torch-btn").classList.toggle("active", torchOn);
+    } catch {
+      torchOn = false;
+    }
+  }
+
+  async function scanFromPhotoFile(file) {
+    if (!file) return;
+    $("scanner-status").textContent = "در حال خواندن بارکد از تصویر...";
+    try {
+      // Try native BarcodeDetector first on full-res photo
+      if ("BarcodeDetector" in window) {
+        const bmp = await createImageBitmap(file);
+        const det = new BarcodeDetector();
+        const codes = await det.detect(bmp);
+        if (codes.length && codes[0].rawValue) {
+          await onBarcodeDecoded(codes[0].rawValue);
+          return;
+        }
+      }
+      // Fallback: Html5Qrcode file scanner (works on iOS Safari & desktop!)
+      if (typeof window.Html5Qrcode === "function") {
+        const fqr = new window.Html5Qrcode("qr-file-scratch");
+        const decoded = await fqr.scanFile(file, false);
+        try { fqr.clear(); } catch {}
+        if (decoded) {
+          await onBarcodeDecoded(decoded);
+          return;
+        }
+      }
+      $("scanner-status").textContent = "بارکدی در عکس پیدا نشد؛ نزدیک‌تر، مستقیم و با نور بیشتر عکس بگیرید.";
+    } catch {
+      $("scanner-status").textContent = "بارکدی در عکس پیدا نشد؛ نزدیک‌تر، مستقیم و با نور بیشتر عکس بگیرید.";
+    }
+  }
+
   // Events
   $("start-cam-btn").addEventListener("click", startCamera);
   $("stop-cam-btn").addEventListener("click", stopCamera);
+  $("torch-btn").addEventListener("click", toggleTorch);
+  $("photo-file-input").addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (f) scanFromPhotoFile(f);
+  });
   $("back-to-scanner-btn").addEventListener("click", () => setView("scanner"));
   $("clear-search-btn").addEventListener("click", hideSearchResults);
   $("lookup-form").addEventListener("submit", (e) => {

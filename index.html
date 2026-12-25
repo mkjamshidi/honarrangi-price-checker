@@ -80,12 +80,18 @@
       <section class="scanner-section" aria-label="اسکنر دوربین">
         <div id="viewfinder" class="viewfinder">
           <video id="video" playsinline muted></video>
+          <div id="qr-reader-fallback" class="qr-fallback hidden"></div>
           <div class="reticle-frame" aria-hidden="true"></div>
           <span class="corner corner-tr" aria-hidden="true"></span>
           <span class="corner corner-tl" aria-hidden="true"></span>
           <span class="corner corner-br" aria-hidden="true"></span>
           <span class="corner corner-bl" aria-hidden="true"></span>
           <div class="scan-laser" aria-hidden="true"></div>
+          <button id="torch-btn" class="torch-btn hidden" type="button" aria-label="چراغ قوه" title="چراغ قوه">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </button>
 
           <div id="scanner-hint" class="scanner-hint">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -96,22 +102,34 @@
           </div>
         </div>
 
-        <button id="start-cam-btn" class="btn btn-primary btn-full" type="button">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
-            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
-            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
-            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
-            <line x1="7" y1="12" x2="17" y2="12"/>
-          </svg>
-          <span>شروع اسکن با دوربین</span>
-        </button>
-        <button id="stop-cam-btn" class="btn btn-secondary btn-full hidden" type="button">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="6" y="6" width="12" height="12" rx="2"/>
-          </svg>
-          <span>توقف دوربین</span>
-        </button>
+        <div class="cam-actions">
+          <button id="start-cam-btn" class="btn btn-primary" type="button">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+              <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+              <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+              <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+              <line x1="7" y1="12" x2="17" y2="12"/>
+            </svg>
+            <span>اسکن با دوربین</span>
+          </button>
+          <button id="stop-cam-btn" class="btn btn-secondary hidden" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+            </svg>
+            <span>توقف دوربین</span>
+          </button>
+          <label class="btn btn-secondary photo-scan-btn" title="گرفتن عکس واضح از بارکد">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span>اسکن از عکس</span>
+            <input id="photo-file-input" type="file" accept="image/*" capture="environment" class="hidden">
+          </label>
+        </div>
+        <div id="qr-file-scratch" class="hidden"></div>
       </section>
 
       <!-- Manual / Barcode-Gun Search -->
@@ -336,6 +354,7 @@
     </section>
   </div>
 
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   <script src="./app.js"></script>
 </body>
 </html>
