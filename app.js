@@ -1,5 +1,5 @@
 (() => {
-  const DEFAULT_API_URL = "https://price-api.shoottshoot.com";
+  const DEFAULT_API_URL = "https://honarrangi.shoottshoot.com";
   const $ = (id) => document.getElementById(id);
 
   let stream = null;
@@ -14,7 +14,12 @@
   let bridgeInfo = null;
   let tokenVerified = false;
 
-  let apiUrl = localStorage.getItem("hr_price_api_url") || DEFAULT_API_URL;
+  let storedUrl = localStorage.getItem("hr_price_api_url") || "";
+  if (storedUrl.includes("price-api.shoottshoot.com")) {
+    storedUrl = DEFAULT_API_URL;
+    localStorage.setItem("hr_price_api_url", DEFAULT_API_URL);
+  }
+  let apiUrl = storedUrl || DEFAULT_API_URL;
   let apiToken = localStorage.getItem("hr_price_api_token") || "";
   let uiReadOnly = localStorage.getItem("hr_price_readonly") !== "false";
   let history = JSON.parse(localStorage.getItem("hr_price_history") || "[]");
