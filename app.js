@@ -5,9 +5,12 @@
   let stream = null;
   let scanTimer = null;
   let detector = null;
+  let searchTimer = null;
+  let searchSeq = 0;
   let currentItem = null;
   let bridgeHealthy = false;
   let bridgeInfo = null;
+  let tokenVerified = false;
 
   let apiUrl = localStorage.getItem("hr_price_api_url") || DEFAULT_API_URL;
   let apiToken = localStorage.getItem("hr_price_api_token") || "";
@@ -25,6 +28,9 @@
   }
   function fmtRial(n) {
     return `${faNum(n)} ریال`;
+  }
+  function canEditPrices() {
+    return Boolean(bridgeHealthy && tokenVerified && !uiReadOnly);
   }
 
   function beep() {
@@ -50,6 +56,7 @@
       $("edit-form").classList.add("hidden");
       $("barcode-input").focus();
     } else {
+      $("edit-price-btn").classList.toggle("hidden", !canEditPrices());
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
@@ -58,8 +65,13 @@
     let label = "در حال اتصال...";
     let cls = "badge badge-amber";
     if (bridgeHealthy) {
-      label = uiReadOnly ? "زنده (فقط‌خواندنی)" : "متصل به دشت";
-      cls = uiReadOnly ? "badge badge-emerald" : "badge badge-sky";
+      if (canEditPrices()) {
+        label = "مدیریت (ویرایش باز)";
+        cls = "badge badge-sky";
+      } else {
+        label = "استعلام زنده";
+        cls = "badge badge-emerald";
+      }
     } else if (bridgeInfo === "offline") {
       label = "عدم اتصال به سرور";
       cls = "badge badge-rose";
@@ -72,6 +84,12 @@
 
     $("readonly-switch").classList.toggle("active", uiReadOnly);
     $("readonly-switch").setAttribute("aria-checked", String(uiReadOnly));
+
+    // Strictly hide price-edit controls for public users (no verified token or Read-Only ON)
+    $("edit-price-btn").classList.toggle("hidden", !canEditPrices());
+    if (!canEditPrices()) {
+      $("edit-form").classList.add("hidden");
+    }
   }
 
   function setBanner(kind, html) {
@@ -86,6 +104,34 @@
     $("settings-status-code").textContent = code;
   }
 
+  async function verifyAdminToken() {
+    if (!apiToken) {
+      tokenVerified = false;
+      updateModeUI();
+      return false;
+    }
+    const base = apiUrl.replace(/\/$/, "");
+    try {
+      const r = await fetch(`${base}/api/auth/check`, {
+        headers: { "X-Bridge-Token": apiToken },
+        cache: "no-store"
+      });
+      if (!r.ok) {
+        tokenVerified = false;
+        updateModeUI();
+        return false;
+      }
+      const d = await r.json();
+      tokenVerified = Boolean(d.ok && d.can_edit);
+      updateModeUI();
+      return tokenVerified;
+    } catch {
+      tokenVerified = false;
+      updateModeUI();
+      return false;
+    }
+  }
+
   async function checkBridgeHealth() {
     const base = apiUrl.replace(/\/$/, "");
     try {
@@ -95,6 +141,7 @@
       if (!d.ok) throw new Error(d.error || "db_error");
       bridgeHealthy = true;
       bridgeInfo = d;
+      await verifyAdminToken();
       setBanner(
         "emerald",
         `متصل زنده به دیتابیس دشت (<span class="mono" dir="ltr">${esc(d.db)}</span>) • ${faNum(d.active_items)} کالای فعال • دوره: <strong>${esc(d.fiscal_period)}</strong>`
@@ -103,6 +150,7 @@
       return { ok: true, data: d };
     } catch (err) {
       bridgeHealthy = false;
+      tokenVerified = false;
       bridgeInfo = "offline";
       setBanner(
         "rose",
@@ -122,7 +170,7 @@
       const action = h.action || "";
       const st = Number(h.stock || 0);
       const pillCls = action.includes("ویرایش") ? "mini-amber" : (st > 0 ? "mini-emerald" : "mini-sky");
-      const pillText = action.includes("ویرایش") ? "ویرایش" : (st > 0 ? `موجود: ${faNum(st)}` : "استعلام");
+      const pillText = action.includes("ویرایش") ? "ویرایش" : (st > 0 ? `موجود: ${faNum(st)}` : "ناموجود");
       return `
         <button type="button" class="history-item" data-code="${esc(h.barcode || h.code)}">
           <div class="history-info">
@@ -143,6 +191,11 @@
 
   function renderHistory() {
     renderItemList($("history-list"), history.slice(0, 10), "history");
+  }
+
+  function hideSearchResults() {
+    $("search-results-wrap").classList.add("hidden");
+    $("search-results").innerHTML = "";
   }
 
   function pushHistory(item, action = "استعلام زنده") {
@@ -191,46 +244,73 @@
     setView("result");
   }
 
+  async function runNameSearch(rawQuery) {
+    const q = String(rawQuery || "").trim();
+    if (q.length < 2) { hideSearchResults(); return; }
+    const mySeq = ++searchSeq;
+    const base = apiUrl.replace(/\/$/, "");
+    $("search-results-wrap").classList.remove("hidden");
+    $("search-results-title").textContent = "در حال جستجو...";
+
+    try {
+      const sres = await fetch(`${base}/api/search?q=${encodeURIComponent(q)}`, { cache: "no-store" });
+      if (mySeq !== searchSeq) return;
+      if (!sres.ok) throw new Error(`HTTP ${sres.status}`);
+      const sd = await sres.json();
+      const list = sd.items || [];
+      $("search-results-title").textContent = `نتایج جستجو (${faNum(list.length)})`;
+      renderItemList($("search-results"), list, "search");
+    } catch (e) {
+      if (mySeq !== searchSeq) return;
+      $("search-results-title").textContent = "خطای جستجو";
+      $("search-results").innerHTML = `<div class="empty">خطا در جستجو: ${esc(e.message)}</div>`;
+    }
+  }
+
   async function lookup(rawCode) {
     const query = String(rawCode || "").trim();
     if (!query) return;
     $("barcode-input").value = query;
     const base = apiUrl.replace(/\/$/, "");
-    const searchWrap = $("search-results");
-    searchWrap.classList.add("hidden");
+    const looksNumeric = /^[0-9A-Za-z\-]+$/.test(query);
 
     try {
-      // Try exact barcode / Dasht code first
-      const res = await fetch(`${base}/api/item?code=${encodeURIComponent(query)}`, { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        if (data.item) {
-          showItem(data.item);
-          pushHistory(data.item, "استعلام زنده");
+      if (looksNumeric) {
+        const res = await fetch(`${base}/api/item?code=${encodeURIComponent(query)}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.item) {
+            hideSearchResults();
+            showItem(data.item);
+            pushHistory(data.item, "استعلام زنده");
+            return;
+          }
+        }
+      }
+
+      if (query.length >= 2) {
+        const mySeq = ++searchSeq;
+        const sres = await fetch(`${base}/api/search?q=${encodeURIComponent(query)}`, { cache: "no-store" });
+        if (mySeq !== searchSeq) return;
+        if (sres.ok) {
+          const sd = await sres.json();
+          const list = sd.items || [];
+          if (list.length === 1 && looksNumeric) {
+            hideSearchResults();
+            showItem(list[0]);
+            pushHistory(list[0], "استعلام زنده");
+            return;
+          }
+          $("search-results-wrap").classList.remove("hidden");
+          $("search-results-title").textContent = `نتایج جستجو (${faNum(list.length)})`;
+          renderItemList($("search-results"), list, "search");
           return;
         }
       }
 
-      // If not found (or Persian product name entered), run live name/code search
-      if (query.length >= 2) {
-        const sres = await fetch(`${base}/api/search?q=${encodeURIComponent(query)}`, { cache: "no-store" });
-        if (sres.ok) {
-          const sd = await sres.json();
-          if (sd.items && sd.items.length === 1) {
-            showItem(sd.items[0]);
-            pushHistory(sd.items[0], "استعلام زنده");
-            return;
-          }
-          if (sd.items && sd.items.length > 1) {
-            searchWrap.classList.remove("hidden");
-            renderItemList(searchWrap, sd.items, "search");
-            return;
-          }
-        }
-      }
-
-      searchWrap.classList.remove("hidden");
-      searchWrap.innerHTML = `<div class="empty">کالایی با بارکد / نام «${esc(query)}» در دشت یافت نشد.</div>`;
+      $("search-results-wrap").classList.remove("hidden");
+      $("search-results-title").textContent = "نتایج جستجو (۰)";
+      $("search-results").innerHTML = `<div class="empty">کالایی با بارکد / نام «${esc(query)}» در دشت یافت نشد.</div>`;
     } catch (e) {
       alert(`خطا در ارتباط با دیتابیس دشت: ${e.message}`);
     }
@@ -286,22 +366,31 @@
   $("start-cam-btn").addEventListener("click", startCamera);
   $("stop-cam-btn").addEventListener("click", stopCamera);
   $("back-to-scanner-btn").addEventListener("click", () => setView("scanner"));
-  $("lookup-form").addEventListener("submit", (e) => { e.preventDefault(); lookup($("barcode-input").value); });
+  $("clear-search-btn").addEventListener("click", hideSearchResults);
+  $("lookup-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (searchTimer) { clearTimeout(searchTimer); searchTimer = null; }
+    lookup($("barcode-input").value);
+  });
+
+  // Live debounced search-as-you-type for Persian product names
+  $("barcode-input").addEventListener("input", () => {
+    if (searchTimer) clearTimeout(searchTimer);
+    const val = $("barcode-input").value.trim();
+    if (!val) { hideSearchResults(); return; }
+    if (val.length < 2) return;
+    searchTimer = setTimeout(() => runNameSearch(val), 280);
+  });
+
   document.querySelectorAll("#quick-demo .chip").forEach((b) => b.addEventListener("click", () => lookup(b.dataset.code)));
   $("new-price-input").addEventListener("input", updateDeltaChip);
 
   $("edit-price-btn").addEventListener("click", () => {
-    if (!currentItem) return;
+    if (!currentItem || !canEditPrices()) return;
     $("edit-form").classList.remove("hidden");
     $("new-price-input").value = currentItem.price_toman || "";
     $("edit-reason-input").value = "";
-    if (uiReadOnly) {
-      $("edit-msg").textContent = "حالت فقط‌خواندنی در تنظیمات روشن است؛ برای ثبت قیمت در دشت، آن را خاموش کنید.";
-    } else if (!apiToken) {
-      $("edit-msg").textContent = "برای ثبت تغییر قیمت در دیتابیس دشت، توکن مدیریت (X-Bridge-Token) را در تنظیمات وارد کنید.";
-    } else {
-      $("edit-msg").textContent = "تغییر قیمت مستقیم در Sepidar01 ثبت و برای صندوق‌ها همگام می‌شود.";
-    }
+    $("edit-msg").textContent = "تغییر قیمت مستقیم در Sepidar01 ثبت و برای صندوق‌ها همگام می‌شود.";
     updateDeltaChip();
     $("edit-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
@@ -310,18 +399,9 @@
 
   $("edit-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!currentItem) return;
+    if (!currentItem || !canEditPrices()) return;
     const newPrice = Number($("new-price-input").value);
     const reason = $("edit-reason-input").value.trim();
-
-    if (uiReadOnly) {
-      $("edit-msg").textContent = "ویرایش قفل است: ابتدا «حالت فقط‌خواندنی» را در تنظیمات خاموش کنید.";
-      return;
-    }
-    if (!apiToken) {
-      $("edit-msg").textContent = "برای ویرایش قیمت باید توکن احراز هویت (X-Bridge-Token) را در تنظیمات وارد کنید.";
-      return;
-    }
 
     try {
       const res = await fetch(`${apiUrl.replace(/\/$/, "")}/api/price`, {
@@ -354,7 +434,8 @@
     $("readonly-switch").classList.toggle("active", uiReadOnly);
     $("readonly-switch").setAttribute("aria-checked", String(uiReadOnly));
     if (bridgeHealthy) {
-      setConnStatus("ok", `متصل به ${bridgeInfo.db} (${faNum(bridgeInfo.active_items)} کالا)`, "200 OK");
+      const modeTxt = canEditPrices() ? "دسترسی ویرایش مدیریت فعال" : "حالت عمومی / فقط‌خواندنی";
+      setConnStatus("ok", `متصل به ${bridgeInfo.db} — ${modeTxt}`, "200 OK");
     } else {
       setConnStatus("idle", "برای بررسی اتصال، دکمه ذخیره و تست را بزنید");
     }
@@ -382,8 +463,14 @@
 
   $("reset-demo-btn").addEventListener("click", async () => {
     apiUrl = DEFAULT_API_URL;
+    apiToken = "";
+    tokenVerified = false;
+    uiReadOnly = true;
     localStorage.setItem("hr_price_api_url", DEFAULT_API_URL);
+    localStorage.removeItem("hr_price_api_token");
+    localStorage.setItem("hr_price_readonly", "true");
     $("api-url-input").value = DEFAULT_API_URL;
+    $("api-token-input").value = "";
     await checkBridgeHealth();
     $("settings-modal").classList.add("hidden");
   });
@@ -395,18 +482,30 @@
     apiUrl = u;
     apiToken = t;
     localStorage.setItem("hr_price_api_url", u);
-    localStorage.setItem("hr_price_api_token", t);
-    setConnStatus("idle", "در حال تست اتصال...");
+    if (t) localStorage.setItem("hr_price_api_token", t);
+    else localStorage.removeItem("hr_price_api_token");
+
+    setConnStatus("idle", "در حال بررسی اتصال و مجوز ویرایش...");
     const result = await checkBridgeHealth();
-    if (result.ok) {
-      setConnStatus("ok", `متصل شد — ${result.data.db} (${faNum(result.data.active_items)} کالا)`, "200 OK");
-      setTimeout(() => $("settings-modal").classList.add("hidden"), 650);
-    } else {
+    if (!result.ok) {
       setConnStatus("err", `خطای اتصال: ${result.error}`);
+      return;
     }
+    if (t && !tokenVerified) {
+      setConnStatus("err", "اتصال برقرار است، اما توکن ویرایش نامعتبر است (فقط استعلام مجاز است)", "401");
+      return;
+    }
+    if (tokenVerified && !uiReadOnly) {
+      setConnStatus("ok", "اتصال برقرار شد — مجوز ویرایش قیمت فعال است", "200 OK");
+    } else if (tokenVerified && uiReadOnly) {
+      setConnStatus("ok", "توکن تأیید شد — برای ویرایش، کلید فقط‌خواندنی را خاموش کنید", "200 OK");
+    } else {
+      setConnStatus("ok", `متصل به ${result.data.db} (حالت استعلام عمومی)`, "200 OK");
+    }
+    setTimeout(() => $("settings-modal").classList.add("hidden"), 700);
   });
 
-  // Init: immediately connect LIVE to Dasht Bridge
+  // Init
   updateModeUI();
   renderHistory();
   checkBridgeHealth();

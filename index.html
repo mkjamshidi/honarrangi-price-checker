@@ -115,28 +115,32 @@
       </section>
 
       <!-- Manual / Barcode-Gun Search -->
-      <section class="search-section" aria-label="جستجوی دستی">
+      <section class="search-section" aria-label="جستجوی نام کالا و بارکد">
         <form id="lookup-form" class="lookup-form">
           <div class="input-wrap">
             <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="4" y1="6" x2="4" y2="18"/>
-              <line x1="8" y1="6" x2="8" y2="18"/>
-              <line x1="12" y1="6" x2="12" y2="18"/>
-              <line x1="17" y1="6" x2="17" y2="18"/>
-              <line x1="20" y1="6" x2="20" y2="18"/>
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
-            <input id="barcode-input" type="search" aria-label="بارکد، کد یا نام کالا" placeholder="بارکد، کد دشت یا نام فارسی کالا را وارد کنید..." autocomplete="off" inputmode="text">
+            <input id="barcode-input" type="search" aria-label="نام کالا، بارکد یا کد دشت" placeholder="نام کالا (مثلاً پاک کن)، بارکد یا کد دشت..." autocomplete="off" inputmode="text">
           </div>
           <button class="btn btn-secondary shrink-0" type="submit">جستجو</button>
         </form>
 
-        <div id="search-results" class="history-list hidden" aria-label="نتایج جستجو"></div>
+        <div id="search-results-wrap" class="history-section hidden" aria-label="نتایج جستجو">
+          <div class="section-head">
+            <h2 id="search-results-title">نتایج جستجو</h2>
+            <button id="clear-search-btn" class="link-btn" type="button">بستن</button>
+          </div>
+          <div id="search-results" class="history-list"></div>
+        </div>
 
         <div class="quick-demo" id="quick-demo">
-          <span class="quick-label">تست سریع دشت:</span>
+          <span class="quick-label">جستجوی سریع:</span>
+          <button type="button" class="chip" data-code="پاک کن">پاک کن</button>
+          <button type="button" class="chip" data-code="هایلایتر">هایلایتر</button>
+          <button type="button" class="chip" data-code="راپید">راپید</button>
           <button type="button" class="chip mono" dir="ltr" data-code="6973578381854">6973578381854</button>
-          <button type="button" class="chip mono" dir="ltr" data-code="6260000517265">6260000517265</button>
-          <button type="button" class="chip mono" dir="ltr" data-code="9555684693266">9555684693266</button>
         </div>
       </section>
 
@@ -172,7 +176,7 @@
             <div id="res-price" class="price-value tabular-nums">۰ تومان</div>
             <span id="res-price-rial" class="price-rial tabular-nums">۰ ریال</span>
           </div>
-          <button id="edit-price-btn" class="btn btn-primary btn-full" type="button">
+          <button id="edit-price-btn" class="btn btn-primary btn-full hidden" type="button">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 20h9"/>
               <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
