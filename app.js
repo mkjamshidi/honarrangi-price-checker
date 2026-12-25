@@ -12,13 +12,20 @@
   let currentItem = null;
   let apiUrl = localStorage.getItem("hr_price_api_url") || "";
   let apiToken = localStorage.getItem("hr_price_api_token") || "";
+  let uiReadOnly = localStorage.getItem("hr_price_readonly") !== "false";
   let history = JSON.parse(localStorage.getItem("hr_price_history") || "[]");
 
+  function esc(s) {
+    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+  function faNum(n) {
+    return Number(n || 0).toLocaleString("fa-IR");
+  }
   function fmtToman(n) {
-    return `${Number(n || 0).toLocaleString("fa-IR")} تومان`;
+    return `${faNum(n)} تومان`;
   }
   function fmtRial(n) {
-    return `${(Number(n || 0) * 10).toLocaleString("fa-IR")} ریال`;
+    return `${faNum(Number(n || 0) * 10)} ریال`;
   }
 
   function beep() {
@@ -34,15 +41,39 @@
     } catch {}
   }
 
-  function updateModeUI() {
-    const live = Boolean(apiUrl);
-    $("mode-badge").textContent = live ? "متصل به Bridge" : "حالت دمو";
-    $("mode-badge").className = `pill ${live ? "pill-ok" : "pill-warn"}`;
-    $("demo-banner").classList.toggle("hidden", live);
+  function setView(view) {
+    const isResult = view === "result";
+    $("home-header").classList.toggle("hidden", isResult);
+    $("scanner-view").classList.toggle("hidden", isResult);
+    $("result-header").classList.toggle("hidden", !isResult);
+    $("result-view").classList.toggle("hidden", !isResult);
+    if (!isResult) {
+      $("edit-form").classList.add("hidden");
+      $("barcode-input").focus();
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
-  function esc(s) {
-    return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  function updateModeUI() {
+    const live = Boolean(apiUrl);
+    const label = live ? (uiReadOnly ? "متصل (فقط‌خواندنی)" : "متصل به دشت") : "حالت دمو";
+    const cls = live ? (uiReadOnly ? "badge badge-amber" : "badge badge-emerald") : "badge badge-amber";
+
+    $("mode-badge").className = cls;
+    $("mode-badge-text").textContent = label;
+    $("mode-badge-result").className = cls;
+    $("mode-badge-result-text").textContent = label;
+    $("demo-banner").classList.toggle("hidden", live);
+
+    $("readonly-switch").classList.toggle("active", uiReadOnly);
+    $("readonly-switch").setAttribute("aria-checked", String(uiReadOnly));
+  }
+
+  function setConnStatus(kind, text, code = "") {
+    $("settings-status-box").className = `conn-status conn-${kind}`;
+    $("settings-status").textContent = text;
+    $("settings-status-code").textContent = code;
   }
 
   function renderHistory() {
@@ -51,29 +82,57 @@
       wrap.innerHTML = `<div class="empty">هنوز کالایی اسکن نشده است.</div>`;
       return;
     }
-    wrap.innerHTML = history.slice(0, 10).map((h) => `
-      <div class="history-item" data-code="${esc(h.barcode || h.code)}">
-        <div>
-          <strong>${esc(h.name)}</strong>
-          <div class="muted small" dir="ltr">${esc(h.code)} • ${esc(h.action || "استعلام")}</div>
-        </div>
-        <span style="color:var(--emerald);font-weight:700">${esc(fmtToman(h.price_toman))}</span>
-      </div>
-    `).join("");
+    wrap.innerHTML = history.slice(0, 10).map((h) => {
+      const action = h.action || "استعلام";
+      const pillCls = action.includes("ویرایش") ? "mini-amber" : (h.stock > 0 ? "mini-emerald" : "mini-sky");
+      const pillText = action.includes("ویرایش") ? "ویرایش" : (h.stock > 0 ? "موجود" : "استعلام");
+      return `
+        <button type="button" class="history-item" data-code="${esc(h.barcode || h.code)}">
+          <div class="history-info">
+            <span class="history-name">${esc(h.name)}</span>
+            <div class="history-meta">
+              <span class="history-code">کد ${esc(h.code)}</span>
+              <span class="mini-pill ${pillCls}">${esc(pillText)}</span>
+            </div>
+          </div>
+          <span class="history-price tabular-nums">${esc(fmtToman(h.price_toman))}</span>
+        </button>
+      `;
+    }).join("");
     wrap.querySelectorAll(".history-item").forEach((el) => {
       el.addEventListener("click", () => lookup(el.dataset.code));
     });
   }
 
   function pushHistory(item, action = "استعلام") {
-    history = [{ code: item.code, barcode: item.barcode, name: item.name, price_toman: item.price_toman, action }, ...history.filter((x) => x.code !== item.code || action !== "استعلام")].slice(0, 20);
+    history = [
+      { code: item.code, barcode: item.barcode, name: item.name, price_toman: item.price_toman, stock: Number(item.stock || 0), action },
+      ...history.filter((x) => x.code !== item.code || action !== "استعلام")
+    ].slice(0, 20);
     localStorage.setItem("hr_price_history", JSON.stringify(history));
     renderHistory();
   }
 
+  function updateDeltaChip() {
+    const chip = $("price-delta-chip");
+    if (!currentItem) { chip.classList.add("hidden"); return; }
+    const oldP = Number(currentItem.price_toman || 0);
+    const newP = Number($("new-price-input").value);
+    if (!Number.isFinite(newP) || newP < 0) { chip.classList.add("hidden"); return; }
+    const diff = newP - oldP;
+    if (diff === 0) {
+      chip.textContent = "بدون تغییر";
+      chip.className = "delta-chip delta-flat";
+      return;
+    }
+    const sign = diff > 0 ? "+" : "−";
+    const pct = oldP > 0 ? ` (${sign}${Math.abs((diff / oldP) * 100).toFixed(1).replace(".", "٫")}٪)` : "";
+    chip.textContent = `${sign}${faNum(Math.abs(diff))} تومان${pct}`;
+    chip.className = `delta-chip ${diff > 0 ? "delta-up" : "delta-down"}`;
+  }
+
   function showItem(item) {
     currentItem = item;
-    $("result-card").classList.remove("hidden");
     $("edit-form").classList.add("hidden");
     $("edit-msg").textContent = "";
     $("res-code").textContent = `کد دشت: ${item.code}`;
@@ -84,9 +143,11 @@
     $("res-unit").textContent = item.unit || "—";
     $("res-group").textContent = item.group || "—";
     $("res-updated").textContent = item.updated_at || "—";
+
     const st = Number(item.stock || 0);
-    $("res-stock").textContent = st > 0 ? `موجودی: ${st}` : "ناموجود";
-    $("res-stock").className = `pill ${st > 0 ? "pill-ok" : "pill-bad"}`;
+    $("res-stock-text").textContent = st > 0 ? `موجودی: ${faNum(st)} ${item.unit && item.unit !== "—" ? item.unit : ""}`.trim() : "ناموجود";
+    $("res-stock").className = `badge ${st > 0 ? "badge-emerald" : "badge-rose"}`;
+    setView("result");
   }
 
   async function lookup(rawCode) {
@@ -128,12 +189,13 @@
       const video = $("video");
       video.srcObject = stream;
       await video.play();
+      $("viewfinder").classList.add("scanning");
       $("start-cam-btn").classList.add("hidden");
       $("stop-cam-btn").classList.remove("hidden");
 
       if ("BarcodeDetector" in window) {
         detector = new BarcodeDetector({ formats: ["qr_code", "ean_13", "ean_8", "code_128", "code_39", "upc_a"] });
-        $("scanner-status").textContent = "دوربین فعال است — روی بارکد یا QR بگیرید";
+        $("scanner-status").textContent = "در حال اسکن... روی بارکد یا QR بگیرید";
         scanTimer = setInterval(async () => {
           try {
             const codes = await detector.detect(video);
@@ -146,7 +208,7 @@
           } catch {}
         }, 250);
       } else {
-        $("scanner-status").textContent = "این مرورگر BarcodeDetector بومی ندارد؛ از Chrome اندروید یا بارکدخوان/ورود دستی استفاده کنید.";
+        $("scanner-status").textContent = "این مرورگر BarcodeDetector بومی ندارد؛ از Chrome اندروید یا بارکدخوان استفاده کنید.";
       }
     } catch (e) {
       $("scanner-status").textContent = `خطای دوربین: ${e.message}`;
@@ -157,23 +219,36 @@
     if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
     if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
     $("video").srcObject = null;
+    $("viewfinder").classList.remove("scanning");
     $("start-cam-btn").classList.remove("hidden");
     $("stop-cam-btn").classList.add("hidden");
-    $("scanner-status").textContent = "برای شروع اسکن بارکد یا QR دکمه زیر را بزنید";
+    $("scanner-status").textContent = "دوربین را روی بارکد یا QR کالا بگیرید";
   }
 
+  // Events
   $("start-cam-btn").addEventListener("click", startCamera);
   $("stop-cam-btn").addEventListener("click", stopCamera);
+  $("back-to-scanner-btn").addEventListener("click", () => setView("scanner"));
   $("lookup-form").addEventListener("submit", (e) => { e.preventDefault(); lookup($("barcode-input").value); });
   document.querySelectorAll("#quick-demo .chip").forEach((b) => b.addEventListener("click", () => lookup(b.dataset.code)));
+  $("new-price-input").addEventListener("input", updateDeltaChip);
 
   $("edit-price-btn").addEventListener("click", () => {
     if (!currentItem) return;
     $("edit-form").classList.remove("hidden");
     $("new-price-input").value = currentItem.price_toman || "";
     $("edit-reason-input").value = "";
-    $("edit-msg").textContent = apiUrl ? "" : "حالت دمو فعال است: قیمت فقط روی مرورگر نمایش داده می‌شود و در دشت ثبت نمی‌شود.";
+    if (!apiUrl) {
+      $("edit-msg").textContent = "حالت دمو فعال است: قیمت فقط روی مرورگر تغییر می‌کند و در دشت ثبت نمی‌شود.";
+    } else if (uiReadOnly) {
+      $("edit-msg").textContent = "حالت فقط‌خواندنی در تنظیمات روشن است؛ برای ثبت قیمت، آن را خاموش کنید.";
+    } else {
+      $("edit-msg").textContent = "";
+    }
+    updateDeltaChip();
+    $("edit-form").scrollIntoView({ behavior: "smooth", block: "nearest" });
   });
+
   $("cancel-edit-btn").addEventListener("click", () => $("edit-form").classList.add("hidden"));
 
   $("edit-form").addEventListener("submit", async (e) => {
@@ -188,6 +263,11 @@
       if (DEMO_ITEMS[currentItem.barcode]) DEMO_ITEMS[currentItem.barcode].price_toman = newPrice;
       showItem(currentItem);
       pushHistory(currentItem, "ویرایش (دمو)");
+      return;
+    }
+
+    if (uiReadOnly) {
+      $("edit-msg").textContent = "ویرایش قفل است: ابتدا «حالت فقط‌خواندنی» را در تنظیمات غیرفعال کنید.";
       return;
     }
 
@@ -213,42 +293,81 @@
     }
   });
 
-  $("clear-history-btn").addEventListener("click", () => { history = []; localStorage.removeItem("hr_price_history"); renderHistory(); });
+  $("clear-history-btn").addEventListener("click", () => {
+    history = [];
+    localStorage.removeItem("hr_price_history");
+    renderHistory();
+  });
 
+  // Settings modal
   $("settings-btn").addEventListener("click", () => {
     $("api-url-input").value = apiUrl;
     $("api-token-input").value = apiToken;
-    $("settings-status").textContent = "";
+    $("readonly-switch").classList.toggle("active", uiReadOnly);
+    $("readonly-switch").setAttribute("aria-checked", String(uiReadOnly));
+    if (apiUrl) {
+      setConnStatus("idle", "متصل به آدرس ذخیره‌شده — برای بررسی مجدد تست کنید");
+    } else {
+      setConnStatus("idle", "برای اتصال، آدرس HTTPS سرویس Bridge را وارد و تست کنید");
+    }
     $("settings-modal").classList.remove("hidden");
   });
+
   $("close-settings-btn").addEventListener("click", () => $("settings-modal").classList.add("hidden"));
+  $("settings-modal").addEventListener("click", (e) => {
+    if (e.target === $("settings-modal")) $("settings-modal").classList.add("hidden");
+  });
+
+  $("toggle-token-btn").addEventListener("click", () => {
+    const inp = $("api-token-input");
+    const show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    $("eye-icon-off").classList.toggle("hidden", show);
+    $("eye-icon-on").classList.toggle("hidden", !show);
+  });
+
+  $("readonly-switch").addEventListener("click", () => {
+    uiReadOnly = !uiReadOnly;
+    localStorage.setItem("hr_price_readonly", String(uiReadOnly));
+    updateModeUI();
+  });
+
   $("reset-demo-btn").addEventListener("click", () => {
-    apiUrl = ""; apiToken = "";
+    apiUrl = "";
+    apiToken = "";
+    uiReadOnly = true;
     localStorage.removeItem("hr_price_api_url");
     localStorage.removeItem("hr_price_api_token");
+    localStorage.setItem("hr_price_readonly", "true");
     updateModeUI();
     $("settings-modal").classList.add("hidden");
   });
+
   $("settings-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const u = $("api-url-input").value.trim();
     const t = $("api-token-input").value.trim();
-    if (!u) return;
-    $("settings-status").textContent = "در حال تست اتصال...";
+    if (!u) {
+      setConnStatus("err", "آدرس API سرویس Bridge را وارد کنید");
+      return;
+    }
+    setConnStatus("idle", "در حال تست اتصال...");
     try {
       const r = await fetch(`${u.replace(/\/$/, "")}/health`);
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      apiUrl = u; apiToken = t;
+      apiUrl = u;
+      apiToken = t;
       localStorage.setItem("hr_price_api_url", u);
       localStorage.setItem("hr_price_api_token", t);
       updateModeUI();
-      $("settings-status").textContent = "اتصال برقرار شد!";
-      setTimeout(() => $("settings-modal").classList.add("hidden"), 600);
+      setConnStatus("ok", "اتصال برقرار شد — Bridge محلی دشت پاسخگو است", "200 OK");
+      setTimeout(() => $("settings-modal").classList.add("hidden"), 700);
     } catch (err) {
-      $("settings-status").textContent = `خطای اتصال: ${err.message}`;
+      setConnStatus("err", `خطای اتصال: ${err.message}`);
     }
   });
 
+  // Init
   updateModeUI();
   renderHistory();
   $("barcode-input").focus();

@@ -2,143 +2,335 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>پرایس چکر هنر رنگی | متصل به دشت</title>
   <meta name="theme-color" content="#070d1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500;600&family=Vazirmatn:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./styles.css">
 </head>
 <body>
-  <header class="topbar">
-    <div class="wrap topbar-inner">
+  <div class="app-shell">
+    <!-- Top App Bar (Scanner View) -->
+    <header id="home-header" class="topbar">
       <div class="brand">
-        <div class="logo" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/>
-            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
-            <line x1="7" y1="8" x2="7" y2="16"/><line x1="11" y1="8" x2="11" y2="16"/>
-            <line x1="14" y1="8" x2="14" y2="16"/><line x1="17" y1="8" x2="17" y2="16"/>
+        <div class="logo-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="5" width="3" height="14" rx="1.5" fill="#0EA5E9"/>
+            <rect x="8" y="4" width="2.5" height="16" rx="1.25" fill="#10B981"/>
+            <rect x="12.5" y="6" width="3" height="12" rx="1.5" fill="#F59E0B"/>
+            <rect x="17.5" y="4" width="3" height="16" rx="1.5" fill="#F43F5E"/>
           </svg>
         </div>
-        <div>
+        <div class="brand-text">
           <h1>پرایس چکر هنر رنگی</h1>
-          <p>اسکن بارکد / QR و استعلام کدینگ دشت</p>
+          <p>شعبه دوم • متصل به کدینگ دشت</p>
         </div>
       </div>
+
       <div class="top-actions">
-        <span id="mode-badge" class="pill pill-warn">حالت دمو</span>
+        <span id="mode-badge" class="badge badge-amber" role="status">
+          <span class="dot"></span>
+          <span id="mode-badge-text">حالت دمو</span>
+        </span>
         <button id="settings-btn" class="icon-btn" type="button" title="تنظیمات اتصال" aria-label="تنظیمات اتصال">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.77 1.02 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
         </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="wrap main">
-    <div id="demo-banner" class="banner banner-warn">
-      <strong>در انتظار اتصال Bridge محلی سرور دشت (SRVDASHT:49900):</strong>
-      اسکنر دوربین، فرم جستجو و ویرایش قیمت کاملاً آماده است؛ تا زمان اجرای اسکریپت <code>bridge/discover_dasht_schema.ps1</code> و راه‌اندازی سرویس محلی، اطلاعات نمایش‌داده‌شده نمونه‌ی آزمایشی (Demo) است و هیچ تغییری روی دیتابیس دشت اعمال نمی‌شود.
-    </div>
-
-    <section class="card scanner-card">
-      <div class="scanner-box">
-        <video id="video" playsinline muted></video>
-        <div id="scanner-overlay" class="scanner-overlay">
-          <div class="reticle"></div>
-          <span id="scanner-status">برای شروع اسکن بارکد یا QR دکمه زیر را بزنید</span>
+    <!-- Contextual Header (Product Result View) -->
+    <header id="result-header" class="topbar hidden">
+      <div class="brand">
+        <button id="back-to-scanner-btn" class="icon-btn" type="button" aria-label="بازگشت به اسکنر">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="5" y1="12" x2="19" y2="12"/>
+            <polyline points="12 5 19 12 12 19"/>
+          </svg>
+        </button>
+        <div class="brand-text">
+          <h1 class="result-top-title">نتیجه استعلام کالا</h1>
         </div>
       </div>
-      <div class="scanner-actions">
-        <button id="start-cam-btn" class="btn btn-primary" type="button">شروع اسکن با دوربین</button>
-        <button id="stop-cam-btn" class="btn btn-ghost hidden" type="button">توقف دوربین</button>
+
+      <span id="mode-badge-result" class="badge badge-amber" role="status">
+        <span class="dot"></span>
+        <span id="mode-badge-result-text">حالت دمو</span>
+      </span>
+    </header>
+
+    <!-- SCREEN 1: Scanner Home -->
+    <main id="scanner-view" class="screen-stack">
+      <div id="demo-banner" class="banner banner-amber" role="status">
+        <svg class="banner-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="16" x2="12" y2="12"/>
+          <line x1="12" y1="8" x2="12.01" y2="8"/>
+        </svg>
+        <p>
+          در انتظار اتصال Bridge محلی سرور دشت (<span dir="ltr" class="mono">SRVDASHT:49900</span>) — نمایش داده‌های آزمایشی بدون تغییر در دیتابیس
+        </p>
       </div>
 
-      <form id="lookup-form" class="lookup-form">
-        <input id="barcode-input" type="text" placeholder="یا بارکد / کد کالا را دستی یا با بارکدخوان بزنید..." autocomplete="off" inputmode="text">
-        <button class="btn btn-secondary" type="submit">جستجو</button>
-      </form>
-      <div class="quick-demo" id="quick-demo">
-        <span>نمونه تست سریع:</span>
-        <button type="button" class="chip" data-code="6260123456789">6260123456789</button>
-        <button type="button" class="chip" data-code="10045">کد 10045</button>
-        <button type="button" class="chip" data-code="HR-QR-204">QR-204</button>
-      </div>
-    </section>
+      <!-- Camera Viewfinder -->
+      <section class="scanner-section" aria-label="اسکنر دوربین">
+        <div id="viewfinder" class="viewfinder">
+          <video id="video" playsinline muted></video>
+          <div class="reticle-frame" aria-hidden="true"></div>
+          <span class="corner corner-tr" aria-hidden="true"></span>
+          <span class="corner corner-tl" aria-hidden="true"></span>
+          <span class="corner corner-br" aria-hidden="true"></span>
+          <span class="corner corner-bl" aria-hidden="true"></span>
+          <div class="scan-laser" aria-hidden="true"></div>
 
-    <section id="result-card" class="card result-card hidden" aria-live="polite">
-      <div class="result-head">
-        <div>
-          <span id="res-code" class="code-tag">کد کالا</span>
-          <h2 id="res-name">نام کالا</h2>
+          <div id="scanner-hint" class="scanner-hint">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+              <circle cx="12" cy="13" r="4"/>
+            </svg>
+            <p id="scanner-status">دوربین را روی بارکد یا QR کالا بگیرید</p>
+          </div>
         </div>
-        <span id="res-stock" class="pill pill-ok">موجودی</span>
-      </div>
 
-      <div class="price-box">
-        <div>
-          <span class="price-label">قیمت فروش فعلی</span>
-          <div id="res-price" class="price-value">0 تومان</div>
-          <small id="res-price-rial" class="muted">0 ریال</small>
+        <button id="start-cam-btn" class="btn btn-primary btn-full" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7V5a2 2 0 0 1 2-2h2"/>
+            <path d="M17 3h2a2 2 0 0 1 2 2v2"/>
+            <path d="M21 17v2a2 2 0 0 1-2 2h-2"/>
+            <path d="M7 21H5a2 2 0 0 1-2-2v-2"/>
+            <line x1="7" y1="12" x2="17" y2="12"/>
+          </svg>
+          <span>شروع اسکن با دوربین</span>
+        </button>
+        <button id="stop-cam-btn" class="btn btn-secondary btn-full hidden" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+          <span>توقف دوربین</span>
+        </button>
+      </section>
+
+      <!-- Manual / Barcode-Gun Search -->
+      <section class="search-section" aria-label="جستجوی دستی">
+        <form id="lookup-form" class="lookup-form">
+          <div class="input-wrap">
+            <svg class="input-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="6" x2="4" y2="18"/>
+              <line x1="8" y1="6" x2="8" y2="18"/>
+              <line x1="12" y1="6" x2="12" y2="18"/>
+              <line x1="17" y1="6" x2="17" y2="18"/>
+              <line x1="20" y1="6" x2="20" y2="18"/>
+            </svg>
+            <input id="barcode-input" type="search" aria-label="بارکد یا کد کالا" placeholder="یا بارکد / کد کالا را دستی یا با بارکدخوان بزنید..." autocomplete="off" inputmode="text">
+          </div>
+          <button class="btn btn-secondary shrink-0" type="submit">جستجو</button>
+        </form>
+
+        <div class="quick-demo" id="quick-demo">
+          <span class="quick-label">نمونه سریع:</span>
+          <button type="button" class="chip mono" dir="ltr" data-code="6260123456789">6260123456789</button>
+          <button type="button" class="chip" data-code="10045">کد 10045</button>
+          <button type="button" class="chip mono" dir="ltr" data-code="HR-QR-204">QR-204</button>
         </div>
-        <button id="edit-price-btn" class="btn btn-primary" type="button">ویرایش قیمت</button>
-      </div>
+      </section>
 
-      <div class="meta-grid">
-        <div><span>بارکد:</span><strong id="res-barcode" dir="ltr">—</strong></div>
-        <div><span>واحد:</span><strong id="res-unit">—</strong></div>
-        <div><span>گروه کالا:</span><strong id="res-group">—</strong></div>
-        <div><span>آخرین بروزرسانی:</span><strong id="res-updated">—</strong></div>
-      </div>
-
-      <form id="edit-form" class="edit-panel hidden">
-        <h3>ویرایش قیمت فروش</h3>
-        <div class="edit-row">
-          <label>قیمت جدید (تومان)</label>
-          <input id="new-price-input" type="number" min="0" step="100" required>
+      <!-- Recent Scans History -->
+      <section class="history-section" aria-label="تاریخچه اسکن‌های اخیر">
+        <div class="section-head">
+          <h2>تاریخچه اسکن‌های اخیر</h2>
+          <button id="clear-history-btn" class="link-btn" type="button">پاک کردن</button>
         </div>
-        <div class="edit-row">
-          <label>یادداشت / علت تغییر (برای Audit Log)</label>
+        <div id="history-list" class="history-list">
+          <div class="empty">هنوز کالایی اسکن نشده است.</div>
+        </div>
+      </section>
+    </main>
+
+    <!-- SCREEN 2: Product Result & Price Edit -->
+    <main id="result-view" class="screen-stack hidden" aria-live="polite">
+      <article class="card result-card">
+        <div class="result-top">
+          <div class="result-badges">
+            <span id="res-code" class="badge badge-sky">کد دشت: —</span>
+            <span id="res-stock" class="badge badge-emerald">
+              <span class="dot"></span>
+              <span id="res-stock-text">موجودی</span>
+            </span>
+          </div>
+          <h2 id="res-name" class="product-title">نام کالا</h2>
+        </div>
+
+        <div class="price-panel">
+          <div class="price-info">
+            <span class="price-label">قیمت فروش فعلی</span>
+            <div id="res-price" class="price-value tabular-nums">۰ تومان</div>
+            <span id="res-price-rial" class="price-rial tabular-nums">۰ ریال</span>
+          </div>
+          <button id="edit-price-btn" class="btn btn-primary btn-full" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"/>
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+            </svg>
+            <span>ویرایش قیمت</span>
+          </button>
+        </div>
+
+        <dl class="meta-grid">
+          <div class="meta-cell">
+            <dt>بارکد</dt>
+            <dd id="res-barcode" class="mono tabular-nums" dir="ltr">—</dd>
+          </div>
+          <div class="meta-cell">
+            <dt>واحد</dt>
+            <dd id="res-unit">—</dd>
+          </div>
+          <div class="meta-cell">
+            <dt>گروه کالا</dt>
+            <dd id="res-group">—</dd>
+          </div>
+          <div class="meta-cell">
+            <dt>آخرین بروزرسانی</dt>
+            <dd id="res-updated" class="tabular-nums">—</dd>
+          </div>
+        </dl>
+      </article>
+
+      <!-- Price Edit Panel -->
+      <form id="edit-form" class="edit-sheet hidden" aria-label="ویرایش قیمت فروش">
+        <div class="edit-head">
+          <div class="edit-title-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+              <line x1="7" y1="7" x2="7.01" y2="7"/>
+            </svg>
+            <h2>ویرایش قیمت فروش</h2>
+          </div>
+          <span id="price-delta-chip" class="delta-chip hidden"></span>
+        </div>
+
+        <label class="field">
+          <span>قیمت جدید (تومان)</span>
+          <input id="new-price-input" class="input-price mono tabular-nums" type="number" min="0" step="100" inputmode="numeric" dir="ltr" required>
+        </label>
+
+        <label class="field">
+          <span>یادداشت / علت تغییر (ثبت در Audit Log)</span>
           <input id="edit-reason-input" type="text" placeholder="مثلاً: بروزرسانی لیست قیمت جدید">
+        </label>
+
+        <div class="notice-pill">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <polyline points="9 12 11 14 15 10"/>
+          </svg>
+          <span id="edit-notice-text">تغییرات با هدر احراز هویت و تاریخچه کامل ثبت می‌شوند</span>
         </div>
+
+        <p id="edit-msg" class="edit-msg"></p>
+
         <div class="edit-actions">
-          <button class="btn btn-primary" type="submit">ثبت قیمت جدید</button>
-          <button id="cancel-edit-btn" class="btn btn-ghost" type="button">انصراف</button>
+          <button class="btn btn-primary col-span-2" type="submit">ثبت قیمت جدید</button>
+          <button id="cancel-edit-btn" class="btn btn-secondary" type="button">انصراف</button>
         </div>
-        <p id="edit-msg" class="muted small"></p>
       </form>
-    </section>
+    </main>
+  </div>
 
-    <section class="card history-card">
-      <div class="card-head">
-        <h3>تاریخچه اسکن و تغییرات اخیر (این دستگاه)</h3>
-        <button id="clear-history-btn" class="link-btn" type="button">پاک کردن</button>
-      </div>
-      <div id="history-list" class="history-list">
-        <div class="empty">هنوز کالایی اسکن نشده است.</div>
-      </div>
-    </section>
-  </main>
+  <!-- SCREEN 3: Connection Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="bridge-modal-title">
+    <section class="modal-sheet">
+      <header class="modal-head">
+        <div>
+          <h2 id="bridge-modal-title">تنظیمات اتصال به سرویس محلی دشت</h2>
+          <p>پیکربندی ارتباط امن با شعبه دوم هنر رنگی</p>
+        </div>
+        <button id="close-settings-btn" class="icon-btn" type="button" aria-label="بستن تنظیمات">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </header>
 
-  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true">
-    <div class="modal-card">
-      <div class="card-head">
-        <h3>تنظیمات اتصال به سرویس محلی دشت</h3>
-        <button id="close-settings-btn" class="icon-btn" type="button" aria-label="بستن">×</button>
+      <div class="security-box">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0EA5E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <p>SQL Server مستقیم به اینترنت باز نیست — اتصال از طریق Bridge امن</p>
       </div>
+
       <form id="settings-form" class="settings-form">
-        <label>آدرس API سرویس Bridge (HTTPS روی Cloudflare Tunnel یا LAN)
-          <input id="api-url-input" type="url" placeholder="https://price-api.shoottshoot.com" dir="ltr">
+        <label class="field">
+          <span>آدرس API سرویس Bridge</span>
+          <input id="api-url-input" class="mono" type="url" placeholder="https://price-api.shoottshoot.com" dir="ltr">
         </label>
-        <label>توکن احراز هویت ویرایش (فقط در مرورگر این دستگاه ذخیره می‌شود)
-          <input id="api-token-input" type="password" placeholder="X-Bridge-Token (برای ویرایش قیمت)" dir="ltr">
+
+        <label class="field">
+          <span>توکن احراز هویت (<span class="mono">X-Bridge-Token</span>)</span>
+          <div class="input-wrap">
+            <input id="api-token-input" class="mono has-left-btn" type="password" autocomplete="off" placeholder="وارد کردن توکن اتصال" dir="ltr">
+            <button id="toggle-token-btn" class="input-action-btn" type="button" aria-label="نمایش یا مخفی کردن توکن">
+              <svg id="eye-icon-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                <line x1="1" y1="1" x2="23" y2="23"/>
+              </svg>
+              <svg id="eye-icon-on" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+            </button>
+          </div>
+          <small class="field-hint">فقط روی مرورگر همین دستگاه ذخیره می‌شود</small>
         </label>
-        <div class="edit-actions">
-          <button class="btn btn-primary" type="submit">ذخیره و تست اتصال</button>
-          <button id="reset-demo-btn" class="btn btn-ghost" type="button">بازگشت به حالت دمو</button>
+
+        <!-- Read-Only Safety Switch -->
+        <div class="switch-row">
+          <div class="switch-meta">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+              <path d="M7 11V7a5 5 0 0 1 9.9-1"/>
+            </svg>
+            <div>
+              <strong>حالت فقط‌خواندنی (Read-Only)</strong>
+              <span>جلوگیری از تغییر قیمت در دیتابیس</span>
+            </div>
+          </div>
+          <button id="readonly-switch" type="button" role="switch" aria-checked="true" aria-label="حالت فقط‌خواندنی" class="switch active">
+            <span class="switch-thumb"></span>
+          </button>
         </div>
-        <p id="settings-status" class="muted small"></p>
+
+        <div id="settings-status-box" class="conn-status conn-idle" role="status">
+          <div class="conn-left">
+            <span class="dot"></span>
+            <span id="settings-status">برای اتصال، آدرس HTTPS سرویس Bridge را وارد و تست کنید</span>
+          </div>
+          <span id="settings-status-code" class="mono tabular-nums" dir="ltr"></span>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-primary btn-full" type="submit">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+              <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
+              <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+              <line x1="12" y1="20" x2="12.01" y2="20"/>
+            </svg>
+            <span>ذخیره و تست اتصال</span>
+          </button>
+          <button id="reset-demo-btn" class="btn btn-ghost btn-full" type="button">بازگشت به حالت دمو</button>
+        </div>
       </form>
-    </div>
+    </section>
   </div>
 
   <script src="./app.js"></script>
