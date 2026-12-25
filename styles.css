@@ -271,6 +271,18 @@ button, input { font-family: inherit; }
   color: var(--on-amber-container);
   border: 1px solid rgba(245, 158, 11, 0.35);
 }
+.banner-emerald {
+  background: var(--emerald-container);
+  color: var(--on-emerald-container);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+.banner-emerald .banner-icon { color: var(--emerald); }
+.banner-rose {
+  background: var(--rose-container);
+  color: var(--on-rose-container);
+  border: 1px solid rgba(244, 63, 94, 0.35);
+}
+.banner-rose .banner-icon { color: var(--rose); }
 
 /* Scanner Viewfinder */
 .scanner-section {
